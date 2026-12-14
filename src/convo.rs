@@ -89,7 +89,7 @@ pub fn load(path: &Path) -> std::io::Result<Vec<Block>> {
                         }),
                         "image" => out.push(Block {
                             kind: if assistant { Kind::Text } else { Kind::User },
-                            text: "[görsel]".into(),
+                            text: crate::i18n::t().image.into(),
                             time,
                         }),
                         _ => {} // thinking, redacted_thinking vb.
@@ -183,7 +183,7 @@ fn result_text(c: Option<&Value>) -> String {
             .iter()
             .map(|b| match b.get("type").and_then(Value::as_str) {
                 Some("text") => b.get("text").and_then(Value::as_str).unwrap_or("").to_string(),
-                Some("image") => "[görsel]".into(),
+                Some("image") => crate::i18n::t().image.into(),
                 _ => String::new(),
             })
             .collect::<Vec<_>>()
@@ -197,11 +197,9 @@ fn speaker(k: Kind) -> bool {
     matches!(k, Kind::User | Kind::Command)
 }
 
-const AYLAR: [&str; 12] = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-
+/// Dilden bağımsız tarih: 2026-12-13 21:33
 pub fn fmt_time(t: &DateTime<Local>) -> String {
-    use chrono::Datelike;
-    format!("{} {} {}", t.day(), AYLAR[t.month0() as usize], t.format("%Y %H:%M"))
+    t.format("%Y-%m-%d %H:%M").to_string()
 }
 
 /// Blokları verilen genişlikte satırlara çevirir.
@@ -220,7 +218,7 @@ pub fn render(blocks: &[Block], width: u16, show_tools: bool) -> Vec<Line<'stati
             if !lines.is_empty() {
                 lines.push(Line::default());
             }
-            let (name, color) = if is_user { ("Sen", USER) } else { ("Claude", CLAUDE) };
+            let (name, color) = if is_user { (crate::i18n::t().you, USER) } else { ("Claude", CLAUDE) };
             let mut spans = vec![Span::styled(
                 format!("▍{name}"),
                 Style::default().fg(color).add_modifier(Modifier::BOLD),
@@ -270,7 +268,7 @@ pub fn render(blocks: &[Block], width: u16, show_tools: bool) -> Vec<Line<'stati
                 if lines.len() > start + 12 || total > 40 {
                     lines.truncate(start + 12);
                     lines.push(Line::from(Span::styled(
-                        format!("  │ … (kısaltıldı, toplam {total} satır)"),
+                        format!("  │ {}", crate::i18n::fill(crate::i18n::t().truncated, &[("n", &total.to_string())])),
                         style,
                     )));
                 }

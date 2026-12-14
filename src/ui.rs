@@ -1,13 +1,14 @@
 //! Terminal arayüzü: solda oturum listesi, sağda kaydırılabilir yazışma.
 
 use crate::convo::{self, Block};
+use crate::i18n;
 use crate::scan::{short_path, Session};
 use ratatui::crossterm::event::{
     self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEvent, KeyEventKind,
     KeyModifiers, MouseButton, MouseEventKind,
 };
 use ratatui::crossterm::execute;
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{
@@ -290,16 +291,18 @@ impl App {
 }
 
 fn ago(t: SystemTime) -> String {
+    let tr = i18n::t();
     let secs = SystemTime::now().duration_since(t).map(|d| d.as_secs()).unwrap_or(0);
+    let n = |v: u64, tpl: &str| i18n::fill(tpl, &[("n", &v.to_string())]);
     match secs {
-        0..60 => "az önce".into(),
-        60..3600 => format!("{} dk önce", secs / 60),
-        3600..86400 => format!("{} saat önce", secs / 3600),
-        86400..172800 => "dün".into(),
-        172800..2592000 => format!("{} gün önce", secs / 86400),
+        0..60 => tr.just_now.into(),
+        60..3600 => n(secs / 60, tr.mins_ago),
+        3600..86400 => n(secs / 3600, tr.hours_ago),
+        86400..172800 => tr.yesterday.into(),
+        172800..2592000 => n(secs / 86400, tr.days_ago),
         _ => {
             let dt: chrono::DateTime<chrono::Local> = t.into();
-            convo::fmt_time(&dt).rsplit_once(' ').map(|(d, _)| d.to_string()).unwrap_or_default()
+            dt.format("%Y-%m-%d").to_string()
         }
     }
 }
@@ -329,6 +332,14 @@ fn clip(s: &str, max: usize) -> String {
     out
 }
 
+fn scrollbar() -> Scrollbar<'static> {
+    Scrollbar::new(ScrollbarOrientation::VerticalRight)
+        .begin_symbol(None)
+        .end_symbol(None)
+        .thumb_style(Style::default().fg(convo::CLAUDE))
+        .track_style(Style::default().fg(Color::Rgb(50, 50, 60)))
+}
+
 fn panel(title: Line<'static>, focused: bool) -> UiBlock<'static> {
     UiBlock::default()
         .borders(Borders::ALL)
@@ -338,6 +349,7 @@ fn panel(title: Line<'static>, focused: bool) -> UiBlock<'static> {
 }
 
 fn draw(f: &mut Frame, app: &mut App) {
+    let tr = i18n::t();
     let [main, footer] = Layout::vertical([Constraint::Min(3), Constraint::Length(1)]).areas(f.area());
     let left_w = (main.width * 38 / 100).clamp(30, 70).min(main.width.saturating_sub(20));
     let [left, right] =
@@ -351,12 +363,12 @@ fn draw(f: &mut Frame, app: &mut App) {
             Span::styled(" / ", Style::default().fg(convo::CLAUDE).add_modifier(Modifier::BOLD)),
             Span::raw(app.query.clone()),
             Span::styled(if app.searching { "▏" } else { "" }, Style::default().fg(convo::CLAUDE)),
-            Span::styled(format!("  {} sonuç ", app.visible.len()), Style::default().fg(DIM)),
+            Span::styled(format!("  {} ", i18n::fill(tr.results, &[("n", &app.visible.len().to_string())])), Style::default().fg(DIM)),
         ])
     } else {
         Line::from(vec![
             Span::styled(" oturumcu ", Style::default().fg(convo::CLAUDE).add_modifier(Modifier::BOLD)),
-            Span::styled(format!("{} oturum ", app.sessions.len()), Style::default().fg(DIM)),
+            Span::styled(format!("{} ", i18n::fill(tr.sessions, &[("n", &app.sessions.len().to_string())])), Style::default().fg(DIM)),
         ])
     };
     let inner_w = left.width.saturating_sub(4) as usize;
@@ -378,9 +390,17 @@ fn draw(f: &mut Frame, app: &mut App) {
         .highlight_symbol("▌ ");
     f.render_stateful_widget(list, left, &mut app.list);
 
+    // Liste sığmıyorsa solda da kaydırma çubuğu (her oturum 2 satır).
+    let rows = left.height.saturating_sub(2) as usize / 2;
+    if app.visible.len() > rows {
+        let max = app.visible.len().saturating_sub(rows);
+        let mut st = ScrollbarState::new(max).position(app.list.offset().min(max));
+        f.render_stateful_widget(scrollbar(), left.inner(Margin { vertical: 1, horizontal: 0 }), &mut st);
+    }
+
     // ---- sağ: yazışma
     let (chat_title, body): (Line<'static>, Vec<Line<'static>>) = match app.current().cloned() {
-        None => (Line::from(" — "), vec![Line::from(Span::styled("  Eşleşen oturum yok.", Style::default().fg(DIM)))]),
+        None => (Line::from(" — "), vec![Line::from(Span::styled(format!("  {}", tr.no_match), Style::default().fg(DIM)))]),
         Some(s) => {
             let title = Line::from(vec![
                 Span::styled(format!(" {} ", clip(&s.title, right.width.saturating_sub(30) as usize)), Style::default().fg(Color::White).add_modifier(Modifier::BOLD)),
@@ -391,23 +411,23 @@ fn draw(f: &mut Frame, app: &mut App) {
                 let fresh = matches!(&app.rendered, Some((id, w, t, _)) if *id == s.id && *w == text_w && *t == app.show_tools);
                 if !fresh {
                     let mut lines = vec![
-                        Line::from(Span::styled(format!("  klasör  {}", short_path(&s.cwd)), Style::default().fg(DIM))),
-                        Line::from(Span::styled(format!("  oturum  {}", s.id), Style::default().fg(DIM))),
+                        Line::from(Span::styled(format!("  {:<8} {}", tr.folder, short_path(&s.cwd)), Style::default().fg(DIM))),
+                        Line::from(Span::styled(format!("  {:<8} {}", tr.session, s.id), Style::default().fg(DIM))),
                         Line::default(),
                     ];
                     lines.extend(convo::render(&blocks, text_w, app.show_tools));
                     if blocks.is_empty() {
-                        lines.push(Line::from(Span::styled("  (mesaj yok)", Style::default().fg(DIM))));
+                        lines.push(Line::from(Span::styled(format!("  {}", tr.no_messages), Style::default().fg(DIM))));
                     }
                     app.rendered = Some((s.id.clone(), text_w, app.show_tools, lines));
                 }
                 Vec::new() // aşağıda rendered'dan okunacak
             } else if let Some(e) = app.errors.get(&s.id) {
                 app.rendered = None;
-                vec![Line::from(Span::styled(format!("  Okunamadı: {e}"), Style::default().fg(Color::Red)))]
+                vec![Line::from(Span::styled(format!("  {}", i18n::fill(tr.read_error, &[("err", e)])), Style::default().fg(Color::Red)))]
             } else {
                 app.rendered = None;
-                vec![Line::from(Span::styled(format!("  Yükleniyor… ({})", human_size(s.size)), Style::default().fg(DIM)))]
+                vec![Line::from(Span::styled(format!("  {}", i18n::fill(tr.loading, &[("size", &human_size(s.size))])), Style::default().fg(DIM)))]
             };
             (title, body)
         }
@@ -426,15 +446,7 @@ fn draw(f: &mut Frame, app: &mut App) {
         f.render_widget(Paragraph::new(view), inner);
         if lines.len() > app.chat_height {
             let mut st = ScrollbarState::new(max).position(app.scroll);
-            f.render_stateful_widget(
-                Scrollbar::new(ScrollbarOrientation::VerticalRight)
-                    .begin_symbol(None)
-                    .end_symbol(None)
-                    .thumb_style(Style::default().fg(convo::CLAUDE))
-                    .track_style(Style::default().fg(Color::Rgb(50, 50, 60))),
-                right.inner(ratatui::layout::Margin { vertical: 1, horizontal: 0 }),
-                &mut st,
-            );
+            f.render_stateful_widget(scrollbar(), right.inner(Margin { vertical: 1, horizontal: 0 }), &mut st);
         }
     } else {
         f.render_widget(Paragraph::new(body), inner);
@@ -444,13 +456,22 @@ fn draw(f: &mut Frame, app: &mut App) {
     let key = |k: &str| Span::styled(k.to_string(), Style::default().fg(convo::CLAUDE).add_modifier(Modifier::BOLD));
     let txt = |t: &str| Span::styled(t.to_string(), Style::default().fg(DIM));
     let help = if app.searching {
-        vec![key(" yaz"), txt(" filtrele  "), key("↑↓"), txt(" seç  "), key("Enter"), txt(" tamam  "), key("Esc"), txt(" temizle")]
+        vec![
+            key(&format!(" {}", tr.k_type)), txt(&format!(" {}  ", tr.k_filter)),
+            key("↑↓"), txt(&format!(" {}  ", tr.k_select)),
+            key("Enter"), txt(&format!(" {}  ", tr.k_ok)),
+            key("Esc"), txt(&format!(" {}", tr.k_clear)),
+        ]
     } else {
         vec![
-            key(" ↑↓"), txt(" seç  "), key("Tab"), txt(" panel  "), key("PgUp/PgDn"), txt(" kaydır  "),
-            key("g/G"), txt(" baş/son  "), key("/"), txt(" ara  "),
-            key("t"), txt(if app.show_tools { " araçları gizle  " } else { " araçları göster  " }),
-            key("Enter"), txt(" oturumu aç  "), key("q"), txt(" çık"),
+            key(" ↑↓"), txt(&format!(" {}  ", tr.k_select)),
+            key("Tab"), txt(&format!(" {}  ", tr.k_panel)),
+            key("PgUp/PgDn"), txt(&format!(" {}  ", tr.k_scroll)),
+            key("g/G"), txt(&format!(" {}  ", tr.k_ends)),
+            key("/"), txt(&format!(" {}  ", tr.k_search)),
+            key("t"), txt(&format!(" {}  ", if app.show_tools { tr.k_tools_hide } else { tr.k_tools_show })),
+            key("Enter"), txt(&format!(" {}  ", tr.k_open)),
+            key("q"), txt(&format!(" {}", tr.k_quit)),
         ]
     };
     f.render_widget(Paragraph::new(Line::from(help)), footer);

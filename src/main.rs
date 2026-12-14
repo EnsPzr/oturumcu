@@ -1,6 +1,7 @@
 //! oturumcu — Claude Code oturumlarını listeleyen, yazışmayı okutan ve seçileni açan TUI.
 
 mod convo;
+mod i18n;
 mod scan;
 mod ui;
 
@@ -17,17 +18,23 @@ fn claude_dir() -> PathBuf {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let all = args.iter().any(|a| a == "-a" || a == "--all");
+    let lang = args
+        .iter()
+        .position(|a| a == "--lang")
+        .and_then(|i| args.get(i + 1))
+        .map(String::as_str)
+        .or_else(|| args.iter().find_map(|a| a.strip_prefix("--lang=")));
+    i18n::set(i18n::detect(lang));
+    let tr = i18n::t();
 
+    if args.iter().any(|a| a == "-V" || a == "--version") {
+        println!("oturumcu {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     if args.iter().any(|a| a == "-h" || a == "--help") {
-        println!(
-            "oturumcu — Claude Code oturum gezgini\n\n\
-             Kullanım: oturumcu [seçenekler]\n\n  \
-             -a, --all       claude-mem gözlemci ve geçici klasör oturumlarını da göster\n  \
-             -l, --list      TUI açmadan listeyi yazdır\n  \
-             -h, --help      bu yardım\n\n\
-             Tuşlar: ↑↓ seç · Tab/←→ panel · PgUp/PgDn/fare tekeri kaydır · g/G baş/son\n        \
-             / ara · t araç ayrıntıları · Enter oturumu aç · q çık"
-        );
+        println!("{}\n", tr.help);
+        let langs: Vec<String> = i18n::LANGS.iter().map(|l| format!("{} ({})", l.code, l.name)).collect();
+        println!("--lang: {}", langs.join(", "));
         return;
     }
 
@@ -60,7 +67,7 @@ fn main() {
     }
 
     if sessions.is_empty() {
-        eprintln!("Oturum bulunamadı: {}", root.display());
+        eprintln!("{}", i18n::fill(tr.no_sessions, &[("path", &root.display().to_string())]));
         std::process::exit(1);
     }
 
@@ -68,7 +75,7 @@ fn main() {
         Ok(Some(s)) => resume(&s.cwd, &s.id),
         Ok(None) => {}
         Err(e) => {
-            eprintln!("hata: {e}");
+            eprintln!("error: {e}");
             std::process::exit(1);
         }
     }
@@ -78,7 +85,7 @@ fn main() {
 fn resume(cwd: &str, id: &str) {
     let dir = PathBuf::from(cwd);
     if !dir.is_dir() {
-        eprintln!("Klasör artık yok: {cwd}");
+        eprintln!("{}", i18n::fill(i18n::t().dir_missing, &[("path", cwd)]));
         std::process::exit(1);
     }
     println!("→ {cwd}\n→ claude --resume {id}\n");
@@ -90,7 +97,7 @@ fn resume(cwd: &str, id: &str) {
             .args(["--resume", id])
             .current_dir(&dir)
             .exec();
-        eprintln!("claude başlatılamadı: {err}");
+        eprintln!("{}", i18n::fill(i18n::t().launch_failed, &[("err", &err.to_string())]));
         std::process::exit(1);
     }
 
@@ -113,10 +120,8 @@ fn resume(cwd: &str, id: &str) {
                 }
             }
         }
-        eprintln!(
-            "claude başlatılamadı: {}",
-            last_err.map(|e| e.to_string()).unwrap_or_default()
-        );
+        let err = last_err.map(|e| e.to_string()).unwrap_or_default();
+        eprintln!("{}", i18n::fill(i18n::t().launch_failed, &[("err", &err)]));
         std::process::exit(1);
     }
 }

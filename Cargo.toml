@@ -2,6 +2,12 @@
 name = "oturumcu"
 version = "0.1.0"
 edition = "2024"
+description = "Browse your Claude Code sessions in the terminal, read the whole conversation, and resume one in its folder."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/EnsPzr/oturumcu"
+keywords = ["claude", "claude-code", "tui", "sessions", "cli"]
+categories = ["command-line-utilities"]
 
 [dependencies]
 chrono = "0.4.46"
@@ -10,5 +16,14 @@ memchr = "2.8.4"
 ratatui = "0.30.2"
 rayon = "1.12.0"
 serde_json = "1.0.157"
+sys-locale = "0.3.2"
 textwrap = "0.16.4"
 unicode-width = "0.2.3"
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

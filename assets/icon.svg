@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b2640"/>
+      <stop offset="1" stop-color="#15121f"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0a07f"/>
+      <stop offset="1" stop-color="#d97757"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- zemin -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="200" rx="112" fill="#ffffff" opacity="0.04"/>
+
+  <!-- terminal penceresi -->
+  <g filter="url(#shadow)">
+    <rect x="72" y="96" width="368" height="320" rx="36" fill="#0f0d17" stroke="#3a3452" stroke-width="6"/>
+    <circle cx="112" cy="132" r="9" fill="#f87171"/>
+    <circle cx="140" cy="132" r="9" fill="#fbbf24"/>
+    <circle cx="168" cy="132" r="9" fill="#34d399"/>
+    <line x1="72" y1="160" x2="440" y2="160" stroke="#3a3452" stroke-width="5"/>
+    <line x1="214" y1="160" x2="214" y2="416" stroke="#3a3452" stroke-width="5"/>
+  </g>
+
+  <!-- sol: oturum listesi -->
+  <rect x="98" y="186" width="90" height="16" rx="8" fill="#6b6587"/>
+  <rect x="92" y="222" width="104" height="40" rx="12" fill="url(#accent)"/>
+  <rect x="104" y="236" width="64" height="12" rx="6" fill="#ffffff" opacity="0.9"/>
+  <rect x="98" y="284" width="80" height="16" rx="8" fill="#6b6587"/>
+  <rect x="98" y="324" width="92" height="16" rx="8" fill="#6b6587"/>
+  <rect x="98" y="364" width="70" height="16" rx="8" fill="#4b4566"/>
+
+  <!-- sağ: yazışma balonları -->
+  <path d="M244 186 h150 a18 18 0 0 1 18 18 v28 a18 18 0 0 1 -18 18 h-122 l-22 18 v-18 h-6 a18 18 0 0 1 -18 -18 v-28 a18 18 0 0 1 18 -18 z" fill="#6ec3ff"/>
+  <rect x="260" y="206" width="110" height="12" rx="6" fill="#0f0d17" opacity="0.55"/>
+  <path d="M262 290 h132 a18 18 0 0 1 18 18 v58 a18 18 0 0 1 -18 18 h-6 v18 l-22 -18 h-104 a18 18 0 0 1 -18 -18 v-58 a18 18 0 0 1 18 -18 z" fill="url(#accent)"/>
+  <rect x="278" y="310" width="104" height="12" rx="6" fill="#ffffff" opacity="0.85"/>
+  <rect x="278" y="334" width="80" height="12" rx="6" fill="#ffffff" opacity="0.85"/>
+  <rect x="278" y="358" width="94" height="12" rx="6" fill="#ffffff" opacity="0.6"/>
+
+  <!-- kaydırma çubuğu -->
+  <rect x="424" y="176" width="6" height="224" rx="3" fill="#3a3452"/>
+  <rect x="424" y="290" width="6" height="64" rx="3" fill="#d97757"/>
+</svg>
