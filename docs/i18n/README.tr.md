@@ -28,21 +28,7 @@ bulmak zorlaşır.
 yanında **yazışmanın tamamını** açar ve tek tuşla seni oturuma **kendi klasöründe**
 geri götürür.
 
-```text
-╭ oturumcu 53 oturum ─────────────────────╮╭ Panele karanlık mod ekleme 1.2 MB ─────────────────────────╮
-│▌ Panele karanlık mod ekleme             █│  klasör   ~/dev/acme-panel                                 █
-│  ~/dev/acme-panel · 12 dk önce          █│  oturum   4f1c2a9e-7b8d-4c1e-9a55-0d3e6b2f8c11             █
-│  Kararsız giriş testini düzelt          █│                                                            █
-│  ~/dev/magaza-api · 2 saat önce         ║│▍Sen  2026-12-14 21:02                                      ║
-│  CI'ı GitHub Actions'a taşı             ║│  Ayarlar sayfasına karanlık mod düğmesi ekler misin?       ║
-│  ~/dev/magaza-api · dün                 ║│                                                            ║
-│  v2.3 sürüm notlarını yaz               ║│▍Claude  2026-12-14 21:02                                   ║
-│  ~/dev/belgeler · 3 gün önce            ║│  Tabii. Önce temaların nasıl tanımlandığına bakıyorum.     ║
-│  Rust CLI argüman ayrıştırma            ║│  ⚙ Grep  theme|colors                                      ║
-│  ~/dev/araclar/rcli · 2026-11-02        ║│  ⚙ Read  src/styles/theme.ts                               ║
-╰─────────────────────────────────────────╯╰────────────────────────────────────────────────────────────╯
- ↑↓ seç  Tab panel  PgUp/PgDn kaydır  g/G baş/son  / ara  t araçları göster  Enter oturumu aç  q çık
-```
+<p align="center"><img src="../../assets/screenshot-tr.png" alt="oturumcu: solda oturum listesi, sağda yazışmanın tamamı" width="900"></p>
 
 ## Özellikler
 
@@ -51,7 +37,8 @@ geri götürür.
   oturuma verdiği başlıktan ya da senin `/rename` ile verdiğin isimden gelir. İkisi
   de yoksa ilk mesajın kullanılır.
 - **Yazışmanın tamamı:** senin mesajların ve Claude'un cevapları saatleriyle
-  birlikte görünür. Kod blokları ve başlıklar basitçe biçimlenir. Klavyeyle ya da
+  birlikte görünür. Kod blokları, başlıklar, **kalın** yazılar ve `satır içi kod`
+  basitçe biçimlenir. Klavyeyle ya da
   fare tekeriyle kaydırırsın; iki panelde de kaydırma çubuğu var.
 - **İstersen araç çıktıları:** her araç çağrısı tek, soluk bir satır olarak görünür
   (`⚙ Bash  npm test`). `t` tuşuna basınca araçların çıktısını da görürsün (her
@@ -253,6 +240,9 @@ cargo clippy --all-targets -- -D warnings
 
 Kod düzeni: `src/scan.rs` oturum listesini çıkarır, `src/convo.rs` yazışmayı okuyup
 çizer, `src/ui.rs` terminal arayüzüdür, `src/i18n.rs` çevirileri tutar.
+
+Ekran görüntüleri uydurma demo oturumlarından üretilir:
+`sh scripts/screenshots/make.sh` ile yeniden oluşturulur (`python3` ve `rsvg-convert` gerekir).
 
 `v*` etiketi gönderilince GitHub Actions altı hedef için sürüm derler.
 

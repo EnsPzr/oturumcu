@@ -30,21 +30,7 @@ work across many projects you lose track of *where* something was discussed and
 **full conversation** next to the list, and with one key takes you back into the
 session **in its own folder**.
 
-```text
-╭ oturumcu 53 sessions ───────────────────╮╭ Add dark mode to the dashboard 1.2 MB ─────────────────────╮
-│▌ Add dark mode to the dashboard         █│  folder   ~/dev/acme-dashboard                             █
-│  ~/dev/acme-dashboard · 12 min ago      █│  session  4f1c2a9e-7b8d-4c1e-9a55-0d3e6b2f8c11             █
-│  Fix flaky login test                   █│                                                            █
-│  ~/dev/shop-api · 2 h ago               ║│▍You  2026-12-14 21:02                                      ║
-│  Migrate CI to GitHub Actions           ║│  Can you add a dark mode toggle to the settings page?      ║
-│  ~/dev/shop-api · yesterday             ║│                                                            ║
-│  Write release notes for v2.3           ║│▍Claude  2026-12-14 21:02                                   ║
-│  ~/dev/docs · 3 days ago                ║│  Sure. I'll start by looking at how themes are defined.    ║
-│  Rust CLI argument parsing              ║│  ⚙ Grep  theme|colors                                      ║
-│  ~/dev/tools/rcli · 2026-11-02          ║│  ⚙ Read  src/styles/theme.ts                               ║
-╰─────────────────────────────────────────╯╰────────────────────────────────────────────────────────────╯
- ↑↓ select  Tab panel  PgUp/PgDn scroll  g/G top/end  / search  t show tools  Enter open session  q quit
-```
+<p align="center"><img src="assets/screenshot.png" alt="oturumcu: session list on the left, the full conversation on the right" width="900"></p>
 
 ## Features
 
@@ -52,7 +38,7 @@ session **in its own folder**.
   how long ago it was used. Titles come from Claude Code's own session titles (or
   your `/rename`), falling back to your first message.
 - **Read the whole conversation** — your messages and Claude's answers, with
-  timestamps and simple formatting for code blocks and headings. Scroll with the
+  timestamps and simple formatting for code blocks, headings, **bold** and `inline code`. Scroll with the
   keyboard or the mouse wheel; both panels show a scroll bar.
 - **Tool calls on demand** — each tool call is one quiet line (`⚙ Bash  npm test`).
   Press `t` to also see tool output (first lines of each result, errors in red).
@@ -255,6 +241,9 @@ cargo clippy --all-targets -- -D warnings
 
 Code layout: `src/scan.rs` builds the session list, `src/convo.rs` reads and renders
 a conversation, `src/ui.rs` is the terminal UI, `src/i18n.rs` holds the translations.
+
+The screenshots are made from made-up demo sessions:
+`sh scripts/screenshots/make.sh` regenerates them (needs `python3` and `rsvg-convert`).
 
 Releases are built by GitHub Actions for six targets when a `v*` tag is pushed.
 

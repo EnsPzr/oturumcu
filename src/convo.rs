@@ -320,20 +320,97 @@ fn wrap_into(lines: &mut Vec<Line<'static>>, text: &str, w: usize, base: Style, 
             )));
             continue;
         }
-        let style = if in_code {
-            Style::default().fg(CODE)
-        } else if markdown && trimmed.starts_with('#') {
-            base.add_modifier(Modifier::BOLD).fg(Color::White)
-        } else {
-            base
-        };
         if src.is_empty() {
             lines.push(Line::default());
             continue;
         }
-        let opts = textwrap::Options::new(w).break_words(true);
-        for part in textwrap::wrap(src, opts) {
-            lines.push(Line::from(Span::styled(format!("  {part}"), style)));
+        if in_code {
+            let opts = textwrap::Options::new(w).break_words(true);
+            for part in textwrap::wrap(src, opts) {
+                lines.push(Line::from(Span::styled(format!("  {part}"), Style::default().fg(CODE))));
+            }
+            continue;
         }
+        let (text, style) = if markdown && trimmed.starts_with('#') {
+            (
+                trimmed.trim_start_matches('#').trim_start().to_string(),
+                base.add_modifier(Modifier::BOLD).fg(Color::White),
+            )
+        } else {
+            (src.to_string(), base)
+        };
+        let opts = textwrap::Options::new(w).break_words(true);
+        let (mut bold, mut code) = (false, false);
+        for part in textwrap::wrap(&text, opts) {
+            let mut spans = vec![Span::raw("  ")];
+            if markdown {
+                spans.extend(inline_spans(&part, style, &mut bold, &mut code));
+            } else {
+                spans.push(Span::styled(part.to_string(), style));
+            }
+            lines.push(Line::from(spans));
+        }
+    }
+}
+
+/// Satır içi markdown: **kalın** ve `kod`. İşaretler gizlenir; durum,
+/// aynı kaynak satırın kaydırılmış parçaları arasında taşınır.
+fn inline_spans(part: &str, base: Style, bold: &mut bool, code: &mut bool) -> Vec<Span<'static>> {
+    let mut spans = Vec::new();
+    let mut buf = String::new();
+    let style_of = |b: bool, c: bool| {
+        if c {
+            Style::default().fg(CODE)
+        } else if b {
+            base.add_modifier(Modifier::BOLD).fg(Color::White)
+        } else {
+            base
+        }
+    };
+    let flush = |buf: &mut String, b: bool, c: bool, spans: &mut Vec<Span<'static>>| {
+        if !buf.is_empty() {
+            spans.push(Span::styled(std::mem::take(buf), style_of(b, c)));
+        }
+    };
+    let mut rest = part;
+    while let Some(ch) = rest.chars().next() {
+        if ch == '`' {
+            flush(&mut buf, *bold, *code, &mut spans);
+            *code = !*code;
+            rest = &rest[1..];
+        } else if !*code && rest.starts_with("**") {
+            flush(&mut buf, *bold, *code, &mut spans);
+            *bold = !*bold;
+            rest = &rest[2..];
+        } else {
+            buf.push(ch);
+            rest = &rest[ch.len_utf8()..];
+        }
+    }
+    flush(&mut buf, *bold, *code, &mut spans);
+    spans
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plain(spans: &[Span]) -> String {
+        spans.iter().map(|s| s.content.as_ref()).collect()
+    }
+
+    #[test]
+    fn inline_markdown_hides_markers() {
+        let (mut b, mut c) = (false, false);
+        let s = inline_spans("use **bold** and `code` here", Style::default(), &mut b, &mut c);
+        assert_eq!(plain(&s), "use bold and code here");
+        assert!(!b && !c);
+        assert!(s.iter().any(|x| x.content == "bold" && x.style.add_modifier.contains(Modifier::BOLD)));
+        assert!(s.iter().any(|x| x.content == "code" && x.style.fg == Some(CODE)));
+    }
+
+    #[test]
+    fn strips_system_reminders() {
+        assert_eq!(strip_tag("a<system-reminder>x</system-reminder>b", "system-reminder"), "ab");
     }
 }
