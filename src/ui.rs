@@ -350,27 +350,35 @@ fn panel(title: Line<'static>, focused: bool) -> UiBlock<'static> {
 
 fn draw(f: &mut Frame, app: &mut App) {
     let tr = i18n::t();
-    let [main, footer] = Layout::vertical([Constraint::Min(3), Constraint::Length(1)]).areas(f.area());
+    let [top, main, footer] =
+        Layout::vertical([Constraint::Length(3), Constraint::Min(3), Constraint::Length(1)]).areas(f.area());
     let left_w = (main.width * 38 / 100).clamp(30, 70).min(main.width.saturating_sub(20));
     let [left, right] =
         Layout::horizontal([Constraint::Length(left_w), Constraint::Min(10)]).areas(main);
     app.list_area = left;
     app.chat_area = right;
 
-    // ---- sol: liste
-    let title = if app.searching || !app.query.is_empty() {
-        Line::from(vec![
-            Span::styled(" / ", Style::default().fg(convo::CLAUDE).add_modifier(Modifier::BOLD)),
-            Span::raw(app.query.clone()),
-            Span::styled(if app.searching { "▏" } else { "" }, Style::default().fg(convo::CLAUDE)),
-            Span::styled(format!("  {} ", i18n::fill(tr.results, &[("n", &app.visible.len().to_string())])), Style::default().fg(DIM)),
-        ])
+    // ---- üst: arama çubuğu
+    let mut bar = vec![Span::styled(" / ", Style::default().fg(convo::CLAUDE).add_modifier(Modifier::BOLD))];
+    if app.query.is_empty() && !app.searching {
+        bar.push(Span::styled(format!("{}…", tr.k_search), Style::default().fg(DIM)));
     } else {
-        Line::from(vec![
-            Span::styled(" oturumcu ", Style::default().fg(convo::CLAUDE).add_modifier(Modifier::BOLD)),
-            Span::styled(format!("{} ", i18n::fill(tr.sessions, &[("n", &app.sessions.len().to_string())])), Style::default().fg(DIM)),
-        ])
-    };
+        bar.push(Span::styled(app.query.clone(), Style::default().fg(Color::White)));
+        if app.searching {
+            bar.push(Span::styled("▏", Style::default().fg(convo::CLAUDE)));
+        }
+        bar.push(Span::styled(
+            format!("  {}", i18n::fill(tr.results, &[("n", &app.visible.len().to_string())])),
+            Style::default().fg(DIM),
+        ));
+    }
+    f.render_widget(Paragraph::new(Line::from(bar)).block(panel(Line::default(), app.searching)), top);
+
+    // ---- sol: liste
+    let title = Line::from(vec![
+        Span::styled(" oturumcu ", Style::default().fg(convo::CLAUDE).add_modifier(Modifier::BOLD)),
+        Span::styled(format!("{} ", i18n::fill(tr.sessions, &[("n", &app.sessions.len().to_string())])), Style::default().fg(DIM)),
+    ]);
     let inner_w = left.width.saturating_sub(4) as usize;
     let items: Vec<ListItem> = app
         .visible
