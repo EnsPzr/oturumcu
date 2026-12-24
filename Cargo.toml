@@ -1,6 +1,6 @@
 [package]
 name = "oturumcu"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Browse your Claude Code sessions in the terminal, read the whole conversation, and resume one in its folder."
 license = "MIT"
